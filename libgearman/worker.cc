@@ -857,8 +857,13 @@ gearman_job_st *gearman_worker_grab_job(gearman_worker_st *worker_shell,
 
                 if (gearman_failed(*ret_ptr))
                 {
-                  if (*ret_ptr == GEARMAN_IO_WAIT)
+                  if (*ret_ptr == GEARMAN_IO_WAIT or
+                      *ret_ptr == GEARMAN_TIMEOUT)
                   {
+                    // Keep the receive state: the job request was already
+                    // sent, its response can still arrive. Dropping the state
+                    // would discard the response on the next grab attempt and
+                    // can produce a busy loop of GRAB_JOB/PRE_SLEEP packets.
                     worker->state= GEARMAN_WORKER_STATE_GRAB_JOB_RECV;
                   }
                   else

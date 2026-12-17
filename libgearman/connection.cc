@@ -1027,7 +1027,11 @@ gearman_return_t gearman_connection_st::flush()
 
 gearman_packet_st *gearman_connection_st::handle_recv_error(gearman_return_t& ret)
 {
-  if (ret != GEARMAN_IO_WAIT)
+  // A timeout is not a permanent failure: the response to a sent request
+  // can still arrive, so keep recv_state and any partially parsed packet.
+  // Resetting here discards the in-flight response and can make a worker
+  // spin on GRAB_JOB/PRE_SLEEP (see gearman_worker_grab_job()).
+  if (ret != GEARMAN_IO_WAIT and ret != GEARMAN_TIMEOUT)
   {
     recv_state= GEARMAN_CON_RECV_UNIVERSAL_NONE;
     reset_recv_packet();
